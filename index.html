@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Creative Developer | Portfolio</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Three.js for WebGL -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <!-- GSAP for Animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Space Grotesk', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#ec4899',
+                        dark: '#0a0a0a',
+                        darker: '#050505',
+                    },
+                    animation: {
+                        'gradient-x': 'gradient-x 15s ease infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        'gradient-x': {
+                            '0%, 100%': {
+                                'background-size': '200% 200%',
+                                'background-position': 'left center'
+                            },
+                            '50%': {
+                                'background-size': '200% 200%',
+                                'background-position': 'right center'
+                            },
+                        },
+                        'float': {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            background-color: #050505;
+            color: #ffffff;
+            overflow-x: hidden;
+            cursor: none;
+        }
+        
+        /* Custom Cursor */
+        .cursor-dot,
+        .cursor-outline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            z-index: 9999;
+            pointer-events: none;
+        }
+        
+        .cursor-dot {
+            width: 5px;
+            height: 5px;
+            background-color: white;
+        }
+        
+        .cursor-outline {
+            width: 30px;
+            height: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            transition: width 0.2s, height 0.2s, background-color 0.2s;
+        }
+        
+        .cursor-outline.hover {
+            width: 60px;
+            height: 60px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-color: transparent;
+        }
+        
+        /* WebGL Canvas */
+        #webgl-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.6;
+        }
+        
+        /* Text Scramble Effect */
+        .scramble-text {
+            display: inline-block;
+        }
+        
+        /* Magnetic Button */
+        .magnetic-btn {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+        
+        /* Glass Morphism */
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        /* Project Card Hover - 3D Immersive Effect */
+        .project-card {
+            transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.5s ease;
+            transform-style: preserve-3d;
+            perspective: 1000px;
+        }
+        
+        .project-card:hover {
+            box-shadow: 0 25px 50px -12px rgba(99, 102, 241, 0.25), 0 0 30px rgba(236, 72, 153, 0.1);
+        }
+        
+        .project-card:hover .project-overlay {
+            opacity: 1;
+        }
+        
+        .project-card:hover img {
+            transform: scale(1.1);
+        }
+        
+        /* Smooth Reveal */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+        
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        /* Gradient Text */
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .gradient-text-animated {
+            background: linear-gradient(90deg, #6366f1, #ec4899, #6366f1);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradient-x 3s ease infinite;
+        }
+        
+        /* Navigation Link Hover */
+        /* Menu Open State - Hamburger to X Animation */
+        .menu-open .menu-line:nth-child(1) {
+            transform: rotate(45deg) translateY(6px);
+            width: 24px !important;
+        }
+        
+        .menu-open .menu-line:nth-child(2) {
+            opacity: 0;
+            transform: scaleX(0);
+        }
+        
+        .menu-open .menu-line:nth-child(3) {
+            transform: rotate(-45deg) translateY(-6px);
+            width: 24px !important;
+        }
+        
+        /* Menu Link Hover Effect */
+        .menu-link {
+            position: relative;
+            display: inline-block;
+        }
+        
+        .menu-link::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #6366f1, #ec4899);
+            transition: width 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+        
+        .menu-link:hover::before {
+            width: 100%;
+        }
+        
+        /* Menu Active States */
+        .menu-overlay-active {
+            pointer-events: all !important;
+        }
+        
+        .menu-overlay-active .menu-bg {
+            opacity: 1;
+        }
+        
+        .menu-overlay-active .menu-link {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .menu-overlay-active .menu-decoration {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        /* Staggered animation delays for menu links when closing */
+        .menu-closing .menu-link:nth-child(1) { transition-delay: 0s !important; }
+        .menu-closing .menu-link:nth-child(2) { transition-delay: 0.05s !important; }
+        .menu-closing .menu-link:nth-child(3) { transition-delay: 0.1s !important; }
+        .menu-closing .menu-link:nth-child(4) { transition-delay: 0.15s !important; }
+        
+        .menu-closing .menu-link {
+            opacity: 0;
+            transform: translateY(-100%);
+        }
+        
+        .menu-closing .menu-decoration {
+            opacity: 0;
+            transform: translateY(20px);
+            transition-delay: 0s !important;
+        }
+        
+        .menu-closing .menu-bg {
+            opacity: 0;
+        }
+        
+        /* Hide scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #050505;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        
+        /* Loader */
+        .loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #050505;
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.5s ease;
+        }
+        
+        .loader.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-primary selection:text-white">
+
+    <!-- Custom Cursor -->
+    <div class="cursor-dot"></div>
+    <div class="cursor-outline"></div>
+
+    <!-- Loader -->
+    <div class="loader" id="loader">
+        <div class="text-2xl font-serif italic animate-pulse">Loading Experience...</div>
+    </div>
+
+    <!-- WebGL Background -->
+    <canvas id="webgl-canvas"></canvas>
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 w-full z-50 px-6 py-4 transition-all duration-300" id="navbar">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <a href="#" class="text-xl font-bold tracking-tighter hover-target" data-cursor="hover">
+                DEV<span class="gradient-text-animated">.folio</span>
+            </a>
+            
+            <!-- Animated Hamburger Menu Button -->
+            <button class="hover-target relative w-10 h-10 flex flex-col items-center justify-center gap-1.5 group" data-cursor="hover" id="menu-btn" aria-label="Toggle Menu">
+                <span class="menu-line w-6 h-0.5 bg-white transition-all duration-300 ease-out origin-center group-hover:w-8"></span>
+                <span class="menu-line w-6 h-0.5 bg-white transition-all duration-300 ease-out origin-center group-hover:w-8"></span>
+                <span class="menu-line w-6 h-0.5 bg-white transition-all duration-300 ease-out origin-center group-hover:w-8"></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Full Screen Menu Overlay -->
+    <div class="fixed inset-0 z-40 pointer-events-none" id="menu-overlay">
+        <!-- Background Blur Layer -->
+        <div class="menu-bg absolute inset-0 bg-black/90 backdrop-blur-2xl opacity-0 transition-opacity duration-500"></div>
+        
+        <!-- Menu Content -->
+        <div class="relative h-full flex flex-col items-center justify-center">
+            <!-- Menu Links -->
+            <div class="menu-links flex flex-col items-center gap-6 overflow-hidden">
+                <a href="#about" class="menu-link text-5xl md:text-7xl font-medium opacity-0 translate-y-full transition-all duration-700 ease-out hover-target" data-cursor="hover">
+                    <span class="hover:text-primary transition-colors duration-300">About</span>
+                </a>
+                >
+                <a href="#work" class="menu-link text-5xl md:text-7xl font-medium opacity-0 translate-y-full transition-all duration-700 ease-out hover-target" data-cursor="hover" style="transition-delay: 0.05s">
+                    <span class="hover:text-primary transition-colors duration-300">Work</span>
+                </a>
+                >
+                <a href="#skills" class="menu-link text-5xl md:text-7xl font-medium opacity-0 translate-y-full transition-all duration-700 ease-out hover-target" data-cursor="hover" style="transition-delay: 0.1s">
+                    <span class="hover:text-primary transition-colors duration-300">Skills</span>
+                </a>
+                >
+                <a href="#contact" class="menu-link text-5xl md:text-7xl font-medium opacity-0 translate-y-full transition-all duration-700 ease-out hover-target" data-cursor="hover" style="transition-delay: 0.15s">
+                    <span class="hover:text-primary transition-colors duration-300">Contact</span>
+                </a>
+            </div>
+            
+            <!-- Decorative Elements -->
+            <div class="menu-decoration absolute bottom-20 left-1/2 transform -translate-x-1/2 flex gap-8 opacity-0 translate-y-10 transition-all duration-700 delay-300">
+                <a href="#" class="hover-target text-gray-400 hover:text-white transition-colors" data-cursor="hover">
+                    <i data-lucide="github" class="w-5 h-5"></i>
+                </a>
+                <a href="#" class="hover-target text-gray-400 hover:text-white transition-colors" data-cursor="hover">
+                    <i data-lucide="linkedin" class="w-5 h-5"></i>
+                </a>
+                <a href="#" class="hover-target text-gray-400 hover:text-white transition-colors" data-cursor="hover">
+                    <i data-lucide="twitter" class="w-5 h-5"></i>
+                </a>
+                <a href="#" class="hover-target text-gray-400 hover:text-white transition-colors" data-cursor="hover">
+                    <i data-lucide="instagram" class="w-5 h-5"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hero Section -->
+    <section class="relative min-h-screen flex items-center justify-center px-6 overflow-hidden">
+        <div class="max-w-7xl mx-auto w-full relative z-10">
+            <div class="grid lg:grid-cols-2 gap-12 items-center">
+                <div class="space-y-8">
+                    <div class="space-y-4">
+                        <p class="text-primary font-mono text-sm tracking-widest uppercase reveal">Creative Developer</p>
+                        <h1 class="text-6xl md:text-8xl font-medium leading-tight reveal" style="transition-delay: 0.1s">
+                            Crafting <br>
+                            <span class="gradient-text-animated">Digital</span><br>
+                            Experiences
+                        </h1>
+                        <p class="text-gray-400 text-lg max-w-md reveal" style="transition-delay: 0.2s">
+                            I build immersive web experiences blending creative design with cutting-edge technology.
+                        </p>
+                    </div>
+                    
+                    <div class="flex gap-4 reveal" style="transition-delay: 0.3s">
+                        <a href="#work" class="magnetic-btn hover-target group relative px-8 py-4 bg-white text-black rounded-full font-medium overflow-hidden" data-cursor="hover">
+                            <span class="relative z-10 flex items-center gap-2">
+                                View Work
+                                <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
+                            </span>
+                            <div class="absolute inset-0 bg-gradient-to-r from-primary to-secondary opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                        </a>
+                        
+                        <a href="#contact" class="magnetic-btn hover-target px-8 py-4 border border-white/20 rounded-full font-medium hover:bg-white/10 transition-colors" data-cursor="hover">
+                            Get in Touch
+                        </a>
+                    </div>
+                </div>
+                
+                <div class="relative hidden lg:block">
+                    <div class="relative w-full h-[600px] rounded-2xl overflow-hidden reveal" style="transition-delay: 0.4s">
+                        <img src="http://static.photos/workspace/1024x576/42" alt="Creative Workspace" class="w-full h-full object-cover opacity-80 hover:scale-105 transition-transform duration-700">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
+                    </div>
+                    
+                    <!-- Floating Elements -->
+                    <div class="absolute -top-10 -right-10 w-32 h-32 bg-primary/20 rounded-full blur-3xl animate-float"></div>
+                    <div class="absolute -bottom-10 -left-10 w-40 h-40 bg-secondary/20 rounded-full blur-3xl animate-float" style="animation-delay: 2s"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Scroll Indicator -->
+        <div class="absolute bottom-8 left-1/2 transform -translate-x-1/2 animate-bounce">
+            <i data-lucide="chevron-down" class="w-6 h-6 text-white/50"></i>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about" class="py-32 px-6 relative">
+        <div class="max-w-7xl mx-auto">
+            <div class="grid md:grid-cols-2 gap-16 items-center">
+                <div class="relative reveal">
+                    <div class="aspect-[3/4] rounded-2xl overflow-hidden">
+                        <img src="http://static.photos/people/1024x576/88" alt="Portrait" class="w-full h-full object-cover hover:scale-105 transition-transform duration-700">
+                    </div>
+                    <div class="absolute -bottom-6 -right-6 w-48 h-48 glass rounded-2xl p-6 flex flex-col justify-center">
+                        <span class="text-4xl font-bold gradient-text-animated">5+</span>
+                        <span class="text-sm text-gray-400 mt-2">Years of Experience</span>
+                    </div>
+                </div>
+                
+                <div class="space-y-6 reveal">
+                    <h2 class="text-4xl md:text-5xl font-medium">About Me</h2>
+                    <p class="text-gray-400 text-lg leading-relaxed">
+                        I'm a creative developer passionate about building immersive digital experiences. With expertise in WebGL, Three.js, and modern frontend technologies, I transform ideas into interactive realities.
+                    </p>
+                    <p class="text-gray-400 text-lg leading-relaxed">
+                        My approach combines aesthetic sensitivity with technical precision, creating websites that not only look stunning but also deliver exceptional performance and user experience.
+                    </p>
+                    
+                    <div class="grid grid-cols-2 gap-6 pt-6">
+                        <div class="space-y-2">
+                            <h3 class="font-semibold text-white">Design</h3>
+                            <p class="text-sm text-gray-400">UI/UX, Motion, Brand Identity</p>
+                        </div>
+                        <div class="space-y-2">
+                            <h3 class="font-semibold text-white">Development</h3>
+                            <p class="text-sm text-gray-400">Frontend, WebGL, Creative Coding</p>
+                        </div>
+                        <div class="space-y-2">
+                            <h3 class="font-semibold text-white">Strategy</h3>
+                            <p class="text-sm text-gray-400">SEO, Performance, Analytics</p>
+                        </div>
+                        <div class="space-y-2">
+                            <h3 class="font-semibold text-white">Tools</h3>
+                            <p class="text-sm text-gray-400">React, Three.js, GSAP, WebGL</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Work Section -->
+    <section id="work" class="py-32 px-6 relative">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-20 reveal">
+                <p class="text-primary font-mono text-sm tracking-widest uppercase mb-4">Selected Work</p>
+                <h2 class="text-5xl md:text-7xl font-medium">Featured Projects</h2>
+            </div>
+            
+            <div class="grid md:grid-cols-2 gap-8">
+                <!-- Project 1 -->
+                <div class="project-card group relative rounded-2xl overflow-hidden cursor-pointer reveal hover-target" data-cursor="hover">
+                    <div class="aspect-[4/3] overflow-hidden">
+                        <img src="http://static.photos/technology/1024x576/1" alt="Project 1" class="w-full h-full object-cover transition-transform duration-700">
+                    </div>
+                    <div class="project-overlay absolute inset-0 bg-black/80 opacity-0 transition-opacity duration-300 flex flex-col justify-end p-8">
+                        <span class="text-primary text-sm font-mono mb-2">WebGL / Three.js</span>
+                        <h3 class="text-2xl font-medium mb-2">Immersive 3D Experience</h3>
+                        <p class="text-gray-400 text-sm">Interactive 3D web application with real-time physics</p>
+                    </div>
+                </div>
+                
+                <!-- Project 2 -->
+                <div class="project-card group relative rounded-2xl overflow-hidden cursor-pointer reveal hover-target md:mt-20" data-cursor="hover" style="transition-delay: 0.1s">
+                    <div class="aspect-[4/3] overflow-hidden">
+                        <img src="http://static.photos/nature/1024x576/2" alt="Project 2" class="w-full h-full object-cover transition-transform duration-700">
+                    </div>
+                    <div class="project-overlay absolute inset-0 bg-black/80 opacity-0 transition-opacity duration-300 flex flex-col justify-end p-8">
+                        <span class="text-primary text-sm font-mono mb-2">Creative Coding</span>
+                        <h3 class="text-2xl font-medium mb-2">Generative Art Platform</h3>
+                        <p class="text-gray-400 text-sm">Algorithmic art generation with user interaction</p>
+                    </div>
+                </div>
+                
+                <!-- Project 3 -->
+                <div class="project-card group relative rounded-2xl overflow-hidden cursor-pointer reveal hover-target" data-cursor="hover" style="transition-delay: 0.2s">
+                    <div class="aspect-[4/3] overflow-hidden">
+                        <img src="http://static.photos/cityscape/1024x576/3" alt="Project 3" class="w-full h-full object-cover transition-transform duration-700">
+                    </div>
+                    >
+                    <div class="project-overlay absolute inset-0 bg-black/80 opacity-0 transition-opacity duration-300 flex flex-col justify-end p-8">
+                        <span class="text-primary text-sm font-mono mb-2">E-Commerce</span>
+                        <h3 class="text-2xl font-medium mb-2">Luxury Brand Store</h3>
+                        <p class="text-gray-400 text-sm">High-end shopping experience with 3D product views</p>
+                    </div>
+                </div>
+                
+                <!-- Project 4 -->
+                <div class="project-card group relative rounded-2xl overflow-hidden cursor-pointer reveal hover-target md:mt-20" data-cursor="hover" style="transition-delay: 0.3s">
+                    <div class="aspect-[4/3] overflow-hidden">
+                        <img src="http://static.photos/abstract/1024x576/4" alt="Project 4" class="w-full h-full object-cover transition-transform duration-700">
+                    </div>
+                    <div class="project-overlay absolute inset-0 bg-black/80 opacity-0 transition-opacity duration-300 flex flex-col justify-end p-8">
+                        <span class="text-primary text-sm font-mono mb-2">Motion Design</span>
+                        <h3 class="text-2xl font-medium mb-2">Interactive Storytelling</h3>
+                        <p class="text-gray-400 text-sm">Scroll-driven narrative experience</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="text-center mt-16 reveal">
+                <a href="#" class="magnetic-btn hover-target inline-flex items-center gap-2 text-lg border-b border-white/20 pb-2 hover:border-white transition-colors" data-cursor="hover">
+                    View All Projects
+                    <i data-lucide="arrow-up-right" class="w-5 h-5"></i>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Skills Marquee -->
+    <section id="skills" class="py-20 overflow-hidden border-y border-white/10">
+        <div class="marquee-container">
+            <div class="marquee-content flex gap-12 animate-marquee">
+                >
+                <span class="text-6xl md:text-8xl font-medium text-white/10 whitespace-nowrap">React</span>
+                <span class="text-6xl md:text-8xl font-medium text-white/10 whitespace-nowrap">Three.js</span>
+                <span class="text-6xl md:text-8xl font-medium text-white/10 whitespace-nowrap">WebGL</span>
+                <span class="text-6xl md:text-8xl font-medium text-white/10 whitespace-nowrap">GSAP</span>
+                <span class="text-6xl md:text-8xl font-medium text-white/10 whitespace-nowrap">Tailwind</span>
+                <span class="text-6xl md:text-8xl font-medium text-white/10 whitespace-nowrap">Node.js</span>
+                <span class="text-6xl md:text-8xl font-medium text-white/10 whitespace-nowrap">React</span>
+                <span class="text-6xl md:text-8xl font-medium text-white/10 whitespace-nowrap">Three.js</span>
+                <span class="text-6xl md:text-8xl font-medium text-white/10 whitespace-nowrap">WebGL</span>
+                <span class="text-6xl md:text-8xl font-medium text-white/10 whitespace-nowrap">GSAP</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="py-32 px-6 relative">
+        <div class="max-w-4xl mx-auto text-center">
+            <div class="reveal">
+                <p class="text-primary font-mono text-sm tracking-widest uppercase mb-4">Get in Touch</p>
+                >
+                <h2 class="text-5xl md:text-7xl font-medium mb-8">Let's Create Something <span class="gradient-text-animated">Amazing</span></h2>
+                <p class="text-gray-400 text-lg mb-12 max-w-2xl mx-auto">
+                    Have a project in mind? Let's collaborate and build something extraordinary together.
+                </p>
+            </div>
+            
+            <form class="space-y-6 reveal text-left" onsubmit="event.preventDefault();">
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="space-y-2">
+                        <label class="text-sm text-gray-400 uppercase tracking-wider">Name</label>
+                        <input type="text" class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 focus:outline-none focus:border-primary transition-colors hover-target" data-cursor="hover" placeholder="John Doe">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-sm text-gray-400 uppercase tracking-wider">Email</label>
+                        <input type="email" class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 focus:outline-none focus:border-primary transition-colors hover-target" data-cursor="hover" placeholder="john@example.com">
+                    </div>
+                </div>
+                
+                <div class="space-y-2">
+                    <label class="text-sm text-gray-400 uppercase tracking-wider">Message</label>
+                    <textarea rows="5" class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 focus:outline-none focus:border-primary transition-colors hover-target resize-none" data-cursor="hover" placeholder="Tell me about your project..."></textarea>
+                </div>
+                
+                <div class="text-center pt-4">
+                    <button type="submit" class="magnetic-btn hover-target px-12 py-4 bg-gradient-to-r from-primary to-secondary rounded-full font-medium text-lg hover:shadow-lg hover:shadow-primary/25 transition-all transform hover:scale-105" data-cursor="hover">
+                        Send Message
+                    </button>
+                </div>
+            </form>
+            
+            <div class="flex justify-center gap-8 mt-16 reveal">
+                <a href="#" class="hover-target p-4 glass rounded-full hover:bg-white/10 transition-colors" data-cursor="hover">
+                    <i data-lucide="github" class="w-6 h-6"></i>
+                </a>
+                <a href="#" class="hover-target p-4 glass rounded-full hover:bg-white/10 transition-colors" data-cursor="hover">
+                    <i data-lucide="linkedin" class="w-6 h-6"></i>
+                </a>
+                <a href="#" class="hover-target p-4 glass rounded-full hover:bg-white/10 transition-colors" data-cursor="hover">
+                    <i data-lucide="twitter" class="w-6 h-6"></i>
+                </a>
+                <a href="#" class="hover-target p-4 glass rounded-full hover:bg-white/10 transition-colors" data-cursor="hover">
+                    <i data-lucide="instagram" class="w-6 h-6"></i>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="py-8 px-6 border-t border-white/10">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <p class="text-gray-400 text-sm">© 2024 Creative Developer. All rights reserved.</p>
+            <p class="text-gray-400 text-sm">Designed & Built with <span class="text-red-500">♥</span></p>
+        </div>
+    </footer>
+
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+        
+        // Remove Loader
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                document.getElementById('loader').classList.add('hidden');
+            }, 1000);
+        });
+        
+        // Custom Cursor
+        const cursorDot = document.querySelector('.cursor-dot');
+        const cursorOutline = document.querySelector('.cursor-outline');
+        const hoverTargets = document.querySelectorAll('.hover-target');
+        
+        window.addEventListener('mousemove', (e) => {
+            const posX = e.clientX;
+            const posY = e.clientY;
+            
+            cursorDot.style.left = `${posX}px`;
+            cursorDot.style.top = `${posY}px`;
+            
+            cursorOutline.animate({
+                left: `${posX}px`,
+                top: `${posY}px`
+            }, { duration: 500, fill: "forwards" });
+        });
+        
+        hoverTargets.forEach(target => {
+            target.addEventListener('mouseenter', () => {
+                cursorOutline.classList.add('hover');
+            });
+            target.addEventListener('mouseleave', () => {
+                cursorOutline.classList.remove('hover');
+            });
+        });
+        
+        // WebGL Background
+        const canvas = document.getElementById('webgl-canvas');
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+        
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        
+        // Create fluid-like mesh
+        const geometry = new THREE.PlaneGeometry(20, 20, 100, 100);
+        
+        // Shader material for liquid effect
+        const material = new THREE.ShaderMaterial({
+            uniforms: {
+                uTime: { value: 0 },
+                uMouse: { value: new THREE.Vector2(0, 0) },
+                uColor1: { value: new THREE.Color('#6366f1') },
+                uColor2: { value: new THREE.Color('#ec4899') }
+            },
+            vertexShader: `
+                uniform float uTime;
+                uniform vec2 uMouse;
+                varying vec2 vUv;
+                varying float vElevation;
+                
+                void main() {
+                    vUv = uv;
+                    vec3 pos = position;
+                    
+                    float distanceToMouse = distance(uv, uMouse);
+                    float wave = sin(pos.x * 2.0 + uTime) * 0.2;
+                    wave += sin(pos.y * 1.5 + uTime * 0.8) * 0.2;
+                    wave += sin(distanceToMouse * 10.0 - uTime * 2.0) * 0.1 * (1.0 - distanceToMouse);
+                    
+                    pos.z = wave;
+                    vElevation = wave;
+                    
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+                }
+            `,
+            fragmentShader: `
+                uniform vec3 uColor1;
+                uniform vec3 uColor2;
+                uniform float uTime;
+                varying vec2 vUv;
+                varying float vElevation;
+                
+                void main() {
+                    float mixStrength = (vElevation + 0.2) * 2.5;
+                    vec3 color = mix(uColor1, uColor2, mixStrength);
+                    
+                    // Add grid pattern
+                    float grid = step(0.98, fract(vUv.x * 20.0)) + step(0.98, fract(vUv.y * 20.0));
+                    color = mix(color, vec3(1.0), grid * 0.1);
+                    
+                    gl_FragColor = vec4(color, 0.6);
+                }
+            `,
+            transparent: true,
+            side: THREE.DoubleSide
+        });
+        
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.rotation.x = -Math.PI / 3;
+        scene.add(mesh);
+        
+        camera.position.z = 5;
+        
+        // Mouse tracking for WebGL
+        let mouseX = 0;
+        let mouseY = 0;
+        let targetMouseX = 0;
+        let targetMouseY = 0;
+        
+        window.addEventListener('mousemove', (event) => {
+            targetMouseX = (event.clientX / window.innerWidth) * 2 - 1;
+            targetMouseY = -(event.clientY / window.innerHeight) * 2 + 1;
+        });
+        
+        // Animation loop
+        const clock = new THREE.Clock();
+        
+        function animate() {
+            const elapsedTime = clock.getElapsedTime();
+            
+            // Smooth mouse follow
+            mouseX += (targetMouseX - mouseX) * 0.05;
+            mouseY += (targetMouseY - mouseY) * 0.05;
+            
+            material.uniforms.uTime.value = elapsedTime;
+            material.uniforms.uMouse.value.set(mouseX * 0.5 + 0.5, mouseY * 0.5 + 0.5);
+            
+            // Rotate mesh slowly
+            mesh.rotation.z = elapsedTime * 0.05;
+            
+            renderer.render(scene, camera);
+            requestAnimationFrame(animate);
+        }
+        
+        animate();
+        
+        // Resize handler
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+        
+        // GSAP Animations
+        gsap.registerPlugin(ScrollTrigger);
+        
+        // Reveal animations
+        const revealElements = document.querySelectorAll('.reveal');
+        revealElements.forEach((element) => {
+            gsap.fromTo(element, 
+                { opacity: 0, y: 50 },
+                {
+                    opacity: 1,
+                    y: 0,
+                    duration: 1,
+                    ease: "power3.out",
+                    scrollTrigger: {
+                        trigger: element,
+                        start: "top 85%",
+                        toggleClass: "active"
+                    }
+                }
+            );
+        });
+        
+        // Navbar glass effect on scroll
+        const navbar = document.getElementById('navbar');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 100) {
+                navbar.classList.add('py-2');
+                navbar.classList.remove('py-4');
+            } else {
+                navbar.classList.add('py-4');
+                navbar.classList.remove('py-2');
+            }
+        });
+        
+        // Magnetic button effect
+        const magneticBtns = document.querySelectorAll('.magnetic-btn');
+        magneticBtns.forEach(btn => {
+            btn.addEventListener('mousemove', (e) => {
+                const rect = btn.getBoundingClientRect();
+                const x = e.clientX - rect.left - rect.width / 2;
+                const y = e.clientY - rect.top - rect.height / 2;
+                
+                btn.style.transform = `translate(${x * 0.3}px, ${y * 0.3}px)`;
+            });
+            
+            btn.addEventListener('mouseleave', () => {
+                btn.style.transform = 'translate(0, 0)';
+            });
+        });
+        
+        // Animated Hamburger Menu
+        const menuBtn = document.getElementById('menu-btn');
+        const menuOverlay = document.getElementById('menu-overlay');
+        const menuLinks = document.querySelectorAll('.menu-link');
+        let isMenuOpen = false;
+        
+        function openMenu() {
+            isMenuOpen = true;
+            menuBtn.classList.add('menu-open');
+            menuOverlay.classList.add('menu-overlay-active');
+            menuOverlay.classList.remove('menu-closing');
+            
+            // Animate links in with stagger
+            menuLinks.forEach((link, index) => {
+                link.style.transitionDelay = `${index * 0.05}s`;
+            });
+            
+            // Prevent body scroll
+            document.body.style.overflow = 'hidden';
+            
+            // Re-initialize Lucide icons for menu
+            lucide.createIcons();
+        }
+        
+        function closeMenu() {
+            isMenuOpen = false;
+            menuBtn.classList.remove('menu-open');
+            menuOverlay.classList.add('menu-closing');
+            menuOverlay.classList.remove('menu-overlay-active');
+            
+            // Reset stagger delays for closing animation
+            menuLinks.forEach((link, index) => {
+                link.style.transitionDelay = `${index * 0.05}s`;
+            });
+            
+            // Re-enable body scroll after animation
+            setTimeout(() => {
+                document.body.style.overflow = '';
+            }, 500);
+        }
+        
+        menuBtn.addEventListener('click', () => {
+            if (isMenuOpen) {
+                closeMenu();
+            } else {
+                openMenu();
+            }
+        });
+        
+        // Close menu when clicking links
+        menuLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const target = link.getAttribute('href');
+                closeMenu();
+                
+                // Smooth scroll to section after menu closes
+                setTimeout(() => {
+                    const element = document.querySelector(target);
+                    if (element) {
+                        element.scrollIntoView({ behavior: 'smooth' });
+                    }
+                }, 300);
+            });
+        });
+        
+        // Close menu on escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && isMenuOpen) {
+                closeMenu();
+            }
+        });
+        
+        // Close menu when clicking outside links
+        menuOverlay.addEventListener('click', (e) => {
+            if (e.target === menuOverlay || e.target.classList.contains('menu-bg')) {
+                closeMenu();
+            }
+        });
+        
+        // Text Scramble Effect for Hero
+        class TextScramble {
+            constructor(el) {
+                this.el = el;
+                this.chars = '!<>-_\\/[]{}—=+*^?#________';
+                this.update = this.update.bind(this);
+            }
+            
+            setText(newText) {
+                const oldText = this.el.innerText;
+                const length = Math.max(oldText.length, newText.length);
+                const promise = new Promise((resolve) => this.resolve = resolve);
+                this.queue = [];
+                
+                for (let i = 0; i < length; i++) {
+                    const from = oldText[i] || '';
+                    const to = newText[i] || '';
+                    const start = Math.floor(Math.random() * 40);
+                    const end = start + Math.floor(Math.random() * 40);
+                    this.queue.push({ from, to, start, end });
+                }
+                
+                cancelAnimationFrame(this.frameRequest);
+                this.frame = 0;
+                this.update();
+                return promise;
+            }
+            
+            update() {
+                let output = '';
+                let complete = 0;
+                
+                for (let i = 0, n = this.queue.length; i < n; i++) {
+                    let { from, to, start, end, char } = this.queue[i];
+                    
+                    if (this.frame >= end) {
+                        complete++;
+                        output += to;
+                    } else if (this.frame >= start) {
+                        if (!char || Math.random() < 0.28) {
+                            char = this.randomChar();
+                            this.queue[i].char = char;
+                        }
+                        output += `<span class="text-primary">${char}</span>`;
+                    } else {
+                        output += from;
+                    }
+                }
+                
+                this.el.innerHTML = output;
+                
+                if (complete === this.queue.length) {
+                    this.resolve();
+                } else {
+                    this.frameRequest = requestAnimationFrame(this.update);
+                    this.frame++;
+                }
+            }
+            
+            randomChar() {
+                return this.chars[Math.floor(Math.random() * this.chars.length)];
+            }
+        }
+        
+        // Apply scramble effect to hero subtitle
+        const heroSubtitle = document.querySelector('.font-mono');
+        if (heroSubtitle) {
+            const fx = new TextScramble(heroSubtitle);
+            let counter = 0;
+            const phrases = [
+                'Creative Developer',
+                'UI/UX Designer',
+                'WebGL Artist',
+                'Frontend Engineer'
+            ];
+            
+            const next = () => {
+                fx.setText(phrases[counter]).then(() => {
+                    setTimeout(next, 2000);
+                });
+                counter = (counter + 1) % phrases.length;
+            };
+            
+            setTimeout(next, 2000);
+        }
+        
+        // Parallax effect for images
+        document.querySelectorAll('img').forEach(img => {
+            gsap.to(img, {
+                yPercent: 20,
+                ease: "none",
+                scrollTrigger: {
+                    trigger: img,
+                    start: "top bottom",
+                    end: "bottom top",
+                    scrub: true
+                }
+            });
+        });
+        
+        // 3D Tilt effect for project cards
+        document.querySelectorAll('.project-card').forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                
+                const rotateX = (y - centerY) / 10;
+                const rotateY = (centerX - x) / 10;
+                
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.05)`;
+            });
+            
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) scale(1)';
+                card.style.transition = 'transform 0.5s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.5s ease';
+            });
+        });
+    </script>
+<script src="https://deepsite.hf.co/deepsite-badge.js"></script>
+</body>
+</html>
